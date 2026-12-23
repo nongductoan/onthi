@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ôn thi 12 – Trắc nghiệm và Đúng/Sai</title>
+<meta name="description" content="Luyện 215 câu trắc nghiệm và đúng/sai cuối học kì I lớp 12: Tiếng Anh, Địa lí, Lịch sử. Chấm điểm ngay, lưu câu sai để ôn lại.">
+<meta name="theme-color" content="#f3f8ff">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#app">Đến nội dung chính</a>
+<header class="top">
+  <a class="brand" href="#/"><img src="assets/icon.svg" alt="" width="36" height="36"><span>Ôn thi 12</span></a>
+  <nav aria-label="Chính"><a href="#/">Môn học</a><a href="#/cau-sai">Câu sai <b id="wrongCount" hidden></b></a><a href="#/lich-su">Kết quả</a></nav>
+</header>
+<main id="app" tabindex="-1"></main>
+<noscript><p style="padding:2rem">Trang cần JavaScript để làm bài và chấm điểm.</p></noscript>
+<dialog id="dlg" aria-labelledby="dlgT"><h2 id="dlgT"></h2><p id="dlgP"></p><div class="row"><button class="btn ghost" id="dlgNo"></button><button class="btn" id="dlgYes"></button></div></dialog>
+<div id="live" class="sr" aria-live="polite"></div>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
