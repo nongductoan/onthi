@@ -1,12 +1,15 @@
-"""Chuyển các file đề .docx thành assets/data.js.
+"""Chuyển các file đề .docx và .pdf thành assets/data.js.
 
 Quy ước trong file Word: phương án / mệnh đề IN ĐẬM là đáp án đúng.
-Cách dùng:  python -m pip install python-docx
+Trong file PDF: phương án TÔ VÀNG là đúng; câu đúng/sai có chữ Đ hoặc S ở lề trái
+(dấu * đi kèm được giữ lại để nhắc người học kiểm tra lại đáp án).
+Cách dùng:  python -m pip install python-docx pymupdf
             python tools/build_data.py
 """
 import html, json, re, sys
 from pathlib import Path
 import docx
+import pymupdf
 from docx.table import Table
 from docx.text.paragraph import Paragraph
 
@@ -19,7 +22,8 @@ FILES = [
     ("Su12_HKI_TracNghiem.docx", "su", "mc"),
     ("Su12_HKI_DungSai.docx", "su", "tf"),
 ]
-EXPECTED = {("anh", "mc"): 61, ("dia", "mc"): 68, ("dia", "tf"): 11, ("su", "mc"): 60, ("su", "tf"): 15}
+PDF_FILE, PDF_SUBJ = "Đề cương GDKT và PL 12 đã tô đáp án.pdf", "ktpl"
+EXPECTED = {("ktpl", "mc"): 60, ("ktpl", "tf"): 15, ("anh", "mc"): 61, ("dia", "mc"): 68, ("dia", "tf"): 11, ("su", "mc"): 60, ("su", "tf"): 15}
 QSTART = re.compile(r"^\s*(?:Câu|Question)\s*(\d+)\s*[.:;]?\s*(?:\(?\s*(NB|TH|VDC|VD)\s*\)?)?\s*[.:;]?\s*")
 
 
@@ -206,13 +210,110 @@ def parse(name, subj, kind, groups):
     return qs
 
 
+def pdf_lines(page):
+    """Các dòng của trang: (y, [(ký tự, đậm, False, False, được tô)]), và dấu Đ/S ở lề [(y, dấu)]."""
+    hl = [a.rect for a in page.annots() if a.type[1] == "Highlight"]
+    seen, items, marks = {}, [], []
+    for b in page.get_text("rawdict")["blocks"]:
+        for ln in b.get("lines", []):
+            for sp in ln["spans"]:
+                txt = "".join(c["c"] for c in sp["chars"]).strip()
+                if sp["bbox"][0] < 60:
+                    if txt:
+                        marks.append((sp["origin"][1], txt))
+                    continue
+                for c in sp["chars"]:
+                    x, y = c["origin"]
+                    # Phần tô vàng được vẽ chồng chữ lần nữa: bỏ ký tự trùng vị trí.
+                    if y < 66 or any(abs(x - u) < 1 and abs(y - v) < 1.5 for u, v in seen.get(c["c"], ())):
+                        continue
+                    seen.setdefault(c["c"], []).append((x, y))
+                    mid = pymupdf.Point((c["bbox"][0] + c["bbox"][2]) / 2, y - 3)
+                    items.append((y, x, (c["c"], bool(sp["flags"] & 16), False, False, any(mid in h for h in hl))))
+    lines = []
+    for y, x, c in sorted(items, key=lambda i: i[0]):
+        if not lines or y - lines[-1][0] > 4:
+            lines.append((y, []))
+        lines[-1][1].append((x, c))
+    return [(y, [c for _, c in sorted(l, key=lambda i: i[0])]) for y, l in lines], marks
+
+
+def parse_pdf():
+    qs, cur, kind, used = [], None, "mc", 0
+    space = (" ", False, False, False, False)
+    lit = lambda cs: (lambda v: sum(v) / len(v) if v else 0)([c[4] for c in cs if c[0].isalnum()])
+    total = 0
+    for page in pymupdf.open(ROOT / PDF_FILE):
+        lines, marks = pdf_lines(page)
+        total += len(marks)
+        for y, cs in lines:
+            s = text(cs).strip()
+            if not s:
+                continue
+            if s.startswith("PHẦN"):
+                if s.startswith("PHẦN III"):
+                    break
+                kind, cur = ("tf" if s.startswith("PHẦN II") else "mc"), None
+                continue
+            m = QSTART.match(text(cs))
+            if m:
+                cur = {"id": f"{PDF_SUBJ}-{kind}-{m[1]}", "n": int(m[1]), "s": PDF_SUBJ, "t": kind,
+                       "_q": cs[m.end():], "_c": [], "_o": [], "_m": []}
+                qs.append(cur)
+                continue
+            if cur is None:
+                continue
+            if kind == "mc":
+                opts = split_options(cs, len(cur["_o"]))
+                if opts:
+                    cur["_o"] += opts
+                else:
+                    (cur["_o"][-1] if cur["_o"] else cur["_q"]).extend([space] + cs)
+                continue
+            mark = [t for v, t in marks if abs(v - y) < 5]
+            if mark:
+                lab = re.match(r"\s*[abcd]\s*\)", text(cs))
+                assert lab, f"{cur['id']}: dấu {mark} không nằm cạnh mệnh đề: {s!r}"
+                cur["_o"].append(cs[lab.end():])
+                cur["_m"].append(mark[0])
+                used += 1
+            elif cur["_o"]:
+                cur["_o"][-1].extend([space] + cs)
+            else:
+                cur["_c"].extend([space] + cs)
+    assert used == total, f"PDF: dùng {used}/{total} dấu Đ/S"
+    for q in qs:
+        opts, marks = q.pop("_o"), q.pop("_m")
+        stem, ctx = q.pop("_q"), q.pop("_c")
+        q["q"] = markup(stem, bold=not is_bold(stem))
+        if ctx:
+            q["ctx"] = f"<p>{markup(ctx, bold=False)}</p>"
+        assert len(opts) == 4, f"{q['id']}: {len(opts)} phương án"
+        q["o"] = [markup(o, bold=False) for o in opts]
+        assert all(q["o"]) and q["q"], f"{q['id']}: nội dung rỗng"
+        shares = [lit(o) for o in opts]
+        assert all(v < .1 or v > .9 for v in shares), f"{q['id']}: vùng tô không rõ {shares}"
+        good = [v > .9 for v in shares]
+        if q["t"] == "mc":
+            assert sum(good) == 1, f"{q['id']}: {sum(good)} đáp án được tô"
+            q["a"] = good.index(True)
+        else:
+            assert good == [m[0] == "Đ" for m in marks], f"{q['id']}: dấu Đ/S lệch với vùng tô"
+            q["a"] = good
+            if any("*" in m for m in marks):
+                q["u"] = [i for i, m in enumerate(marks) if "*" in m]
+    return qs
+
+
 def main():
     groups, qs = {}, []
     for f in FILES:
         qs += parse(*f, groups)
+    qs += parse_pdf()
     for (s, t), n in EXPECTED.items():
         nums = [q["n"] for q in qs if q["s"] == s and q["t"] == t]
-        assert nums == list(range(1, n + 1)), f"{s}/{t}: số câu không liên tục {nums}"
+        skip = {6} if (s, t) == ("ktpl", "tf") else set()  # đề gốc không có câu 6
+        assert nums == [i for i in range(1, n + 1) if i not in skip], f"{s}/{t}: số câu không liên tục {nums}"
     out = json.dumps({"groups": groups, "questions": qs}, ensure_ascii=False, separators=(",", ":"))
     (ROOT / "assets" / "data.js").write_text(f"window.ONTHI={out};\n", encoding="utf-8")
     print(len(qs), "câu,", len(groups), "đoạn dùng chung")

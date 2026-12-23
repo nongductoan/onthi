@@ -5,7 +5,7 @@
   --c:var(--pri);--c-bg:var(--soft);
   --r:18px;--sh:0 1px 2px rgba(24,60,120,.05),0 8px 24px rgba(24,60,120,.07);
 }
-.anh{--c:#1d5fe0;--c-bg:#e4eefe}.dia{--c:#0a7d5c;--c-bg:#dcf6ec}.su{--c:#c2461a;--c-bg:#ffebdf}
+.anh{--c:#1d5fe0;--c-bg:#e4eefe}.dia{--c:#0a7d5c;--c-bg:#dcf6ec}.su{--c:#c2461a;--c-bg:#ffebdf}.ktpl{--c:#8a2f8f;--c-bg:#f9e6fa}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:80px}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif;min-height:100dvh}
@@ -44,12 +44,12 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .warm .link{border:0;background:none;color:var(--pri);font-weight:700;min-height:44px;padding:0 8px;border-radius:8px}
 .warm .q{font-size:1.05rem}
 h2.sec{font-size:1.55rem;font-weight:800;letter-spacing:-.02em;margin-bottom:18px}
-.subs{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.subs{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
 .sub{display:flex;flex-direction:column;padding:24px;text-decoration:none;color:inherit;transition:transform .2s,border-color .2s}
 .sub:hover{transform:translateY(-4px);border-color:var(--c)}
 .sub .ic{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;background:var(--c-bg);color:var(--c);margin-bottom:18px}.sub .ic svg{width:30px;height:30px}
 .sub h3{font-size:1.3rem;font-weight:800}.sub p{color:var(--mute);margin:4px 0 20px}
-.sub .go{margin-top:16px;color:var(--c);font-weight:700;display:flex;gap:6px;align-items:center}
+.sub .bar{margin-top:auto;flex:none}.sub .go{margin-top:16px;color:var(--c);font-weight:700;display:flex;gap:6px;align-items:center}
 .bar{height:8px;border-radius:9px;background:var(--c-bg);overflow:hidden}.bar i{display:block;height:100%;width:100%;background:var(--c);transform-origin:left;transition:transform .3s}
 .sub small{margin-top:8px;color:var(--mute);font-size:.88rem}
 .resume{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;padding:16px 20px;margin-bottom:24px;background:#fff8e1;border-color:#f4dc95}
@@ -103,7 +103,7 @@ th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-ali
 .ds button:disabled{cursor:default;color:var(--mute)}
 .ds button.ok{background:var(--ok);border-color:var(--ok);color:#fff}.ds button.no{background:var(--no);border-color:var(--no);color:#fff}
 .st.ok{border-color:var(--ok);background:var(--ok-bg)}.st.no{border-color:var(--no);background:var(--no-bg)}
-.st .v{display:block;font-weight:700;font-size:.88rem;margin-top:4px}.st.ok .v{color:var(--ok)}.st.no .v{color:var(--no)}
+.st .v{display:block;font-weight:700;font-size:.88rem;margin-top:4px}.warn{display:block;margin-top:2px;font-size:.88rem;color:#7a5200}.st.ok .v{color:var(--ok)}.st.no .v{color:var(--no)}
 .qnav{display:flex;justify-content:space-between;gap:12px;margin-top:24px}
 .side{position:sticky;top:136px;padding:20px}
 .side h2{font-size:1rem;margin-bottom:12px}
@@ -128,11 +128,11 @@ dialog{border:0;border-radius:20px;padding:28px;max-width:min(440px,calc(100vw -
 dialog::backdrop{background:rgba(18,38,74,.45)}dialog p{margin:10px 0 22px;color:var(--mute)}dialog .row{justify-content:flex-end}
 
 @media(max-width:900px){
-  .hero{grid-template-columns:1fr;gap:32px;padding:8px 0 44px}.subs{grid-template-columns:1fr}
+  .hero{grid-template-columns:1fr;gap:32px;padding:8px 0 44px}.subs{grid-template-columns:repeat(2,1fr)}
   .quiz{grid-template-columns:minmax(0,1fr)}.side{position:static}.pal{grid-template-columns:repeat(auto-fill,minmax(46px,1fr));max-height:none}.keys{display:none}
 }
 @media(max-width:560px){
-  #app{padding:20px 14px 48px}.top{padding:8px 12px;gap:4px}.brand span{display:none}.top nav{gap:0}.top nav a{padding:0 10px;font-size:.9rem}
+  .subs{grid-template-columns:1fr}#app{padding:20px 14px 48px}.top{padding:8px 12px;gap:4px}.brand span{display:none}.top nav{gap:0}.top nav a{padding:0 10px;font-size:.9rem}
   .qcard,.rev .qcard{padding:18px}.qhead{flex-wrap:wrap;gap:10px}.qhead .bar{order:3;flex-basis:100%}.qhead h1{flex:1}
   .st{flex-direction:column;align-items:stretch;gap:12px}.ds button{flex:1}.qnav .btn{flex:1;padding:10px}.ctx{max-height:none;padding:14px}.qhead{top:60px}
   .res{padding:24px;justify-content:center}.talk{grid-template-columns:1fr;gap:2px}.talk dd{margin-bottom:8px}

@@ -11,6 +11,8 @@ const SUBJECTS = {
     icon: ic('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>') },
   su: { name: 'Lịch sử', desc: 'Kháng chiến, bảo vệ Tổ quốc, công cuộc Đổi mới', exam: { mc: 24, tf: 4, min: 50 },
     icon: ic('<path d="M3 9l9-5 9 5zM5 9v9M10 9v9M14 9v9M19 9v9M3 20h18"/>') },
+  ktpl: { name: 'Kinh tế và Pháp luật', desc: 'Hội nhập, bảo hiểm, an sinh xã hội, kinh doanh, thu chi gia đình', exam: { mc: 24, tf: 4, min: 50 },
+    icon: ic('<path d="M12 4v16M7 20h10M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"/>') },
 };
 const LV = { NB: 'Nhận biết', TH: 'Thông hiểu', VD: 'Vận dụng', VDC: 'Vận dụng cao' };
 const TOPICS = { 'TRỌNG ÂM': 'Trọng âm', 'PHÁT ÂM': 'Phát âm', 'TỪ VỰNG': 'Từ vựng', 'CỤM ĐỘNG TỪ': 'Cụm động từ',
@@ -62,8 +64,15 @@ function begin(ids, o) {
   save('session', ses);
   go('#/lam-bai');
 }
+// Đề gốc có vài câu lặp lại, chỉ khác một hai chữ; một bài thi thử chỉ lấy một câu trong số đó.
+function same(p, q) {
+  if (p.t !== 'mc' || !p.q || p.g || p.ctx || p.a !== q.a || p.o.join('|') !== q.o.join('|')) return false;
+  const w = x => new Set(x.q.toLowerCase().split(/\s+/)), A = w(p), B = w(q), both = [...A].filter(x => B.has(x)).length;
+  return both / (A.size + B.size - both) > .85;
+}
 function beginExam(s) {
-  const e = SUBJECTS[s].exam, of = t => questions.filter(q => q.s === s && q.t === t);
+  const e = SUBJECTS[s].exam;
+  const of = t => shuffle(questions.filter(q => q.s === s && q.t === t)).filter((q, i, all) => !all.slice(0, i).some(p => same(p, q)));
   begin([...pick(of('mc'), e.mc, true), ...pick(of('tf'), e.tf, true)].map(q => q.id), { s, title: `Thi thử ${SUBJECTS[s].name}`, mode: 'exam', min: e.min, mix: true });
 }
 function go(h) { if (location.hash === h) route(); else location.hash = h; }
@@ -88,7 +97,7 @@ function body(q, a, show, order, locked) {
     const m = a ? a[i] : null, sh = show === 'each' ? m != null : show;
     const ok = m === q.a[i];
     const b = (val, lb) => `<button data-i="${i}" data-v="${+val}" class="${m === val ? (sh ? (ok ? 'ok' : 'no') : 'sel') : ''}" ${locked || sh ? 'disabled' : `aria-pressed="${m === val}"`} aria-label="Ý ${'abcd'[i]}: ${lb}">${lb}</button>`;
-    return `<div class="st ${sh ? (ok ? 'ok' : 'no') : ''}"><p><b>${'abcd'[i]})</b> ${t}${sh ? `<span class="v">${ok ? 'Chính xác' : m == null ? 'Chưa trả lời' : 'Chưa đúng'} – đáp án: ${q.a[i] ? 'Đúng' : 'Sai'}</span>` : ''}</p><div class="ds">${b(true, 'Đúng')}${b(false, 'Sai')}</div></div>`;
+    return `<div class="st ${sh ? (ok ? 'ok' : 'no') : ''}"><p><b>${'abcd'[i]})</b> ${t}${sh ? `<span class="v">${ok ? 'Chính xác' : m == null ? 'Chưa trả lời' : 'Chưa đúng'} – đáp án: ${q.a[i] ? 'Đúng' : 'Sai'}</span>${q.u?.includes(i) ? '<span class="warn">Đề gốc đánh dấu * ở ý này, nên hỏi lại thầy cô.</span>' : ''}` : ''}</p><div class="ds">${b(true, 'Đúng')}${b(false, 'Sai')}</div></div>`;
   }).join('')}</div>`;
 }
 const tags = (q, n) => `<div class="tags"><span>Câu ${n}</span><span class="m">${q.t === 'mc' ? 'Trắc nghiệm' : 'Đúng / Sai'}</span>${topic(q) ? `<span class="m">${topic(q)}</span>` : ''}${q.lv ? `<span class="m">${LV[q.lv]}</span>` : ''}</div>`;
@@ -107,7 +116,7 @@ function home() {
   app.innerHTML = `
   ${active ? `<section class="card resume"><div><strong>Bạn đang làm dở: ${ses.title}</strong><br><span class="mute">Đã trả lời ${count(ses)}/${ses.ids.length} câu</span></div><a class="btn" href="#/lam-bai">Làm tiếp</a></section>` : ''}
   <section class="hero"><div><h1>Ôn cuối kì lớp 12, <mark>biết ngay đúng sai</mark></h1>
-    <p class="lead">${questions.length} câu trắc nghiệm và đúng/sai môn Anh, Địa, Sử. Câu nào sai được lưu lại để bạn ôn đến khi làm đúng.</p>
+    <p class="lead">${questions.length} câu trắc nghiệm và đúng/sai môn Anh, Địa, Sử, Kinh tế và Pháp luật. Câu nào sai được lưu lại để bạn ôn đến khi làm đúng.</p>
     <a class="btn" href="#mon" id="toSub">Chọn môn để ôn ${ARROW}</a></div>
     <div class="card warm" id="warm">${warm()}</div></section>
   <section id="mon"><h2 class="sec">Chọn môn</h2><div class="subs">${Object.entries(SUBJECTS).map(([k, s]) => {
