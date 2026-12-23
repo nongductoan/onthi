@@ -24,6 +24,8 @@ FILES = [
 ]
 PDF_FILE, PDF_SUBJ = "Đề cương GDKT và PL 12 đã tô đáp án.pdf", "ktpl"
 EXPECTED = {("ktpl", "mc"): 60, ("ktpl", "tf"): 15, ("anh", "mc"): 61, ("dia", "mc"): 68, ("dia", "tf"): 11, ("su", "mc"): 60, ("su", "tf"): 15}
+# Đáp án sửa tay, thay cho đáp án đánh dấu trong file đề.
+FIXES = {"su-tf-6": [False, False, True, False]}
 QSTART = re.compile(r"^\s*(?:Câu|Question)\s*(\d+)\s*[.:;]?\s*(?:\(?\s*(NB|TH|VDC|VD)\s*\)?)?\s*[.:;]?\s*")
 
 
@@ -310,6 +312,9 @@ def main():
     for f in FILES:
         qs += parse(*f, groups)
     qs += parse_pdf()
+    ids = {q["id"]: q for q in qs}
+    for i, a in FIXES.items():
+        ids[i]["a"] = a
     for (s, t), n in EXPECTED.items():
         nums = [q["n"] for q in qs if q["s"] == s and q["t"] == t]
         skip = {6} if (s, t) == ("ktpl", "tf") else set()  # đề gốc không có câu 6
