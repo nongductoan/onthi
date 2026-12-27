@@ -1,6 +1,6 @@
 # Ôn thi 12
 
-Trang luyện trắc nghiệm và đúng/sai cuối học kì I lớp 12: Tiếng Anh, Địa lí, Lịch sử, Kinh tế và Pháp luật (289 câu).
+Trang luyện trắc nghiệm và đúng/sai cuối học kì I lớp 12: Tiếng Anh, Địa lí, Lịch sử, Sinh học, Kinh tế và Pháp luật (343 câu).
 
 **Chạy tại:** https://nongductoan.github.io/onthi/
 
@@ -10,7 +10,7 @@ Trang luyện trắc nghiệm và đúng/sai cuối học kì I lớp 12: Tiến
 
 ## Cập nhật câu hỏi
 
-Sửa các file `.docx` ở thư mục gốc (đáp án đúng **in đậm**) hoặc file PDF Kinh tế và Pháp luật (đáp án **tô vàng**, đúng/sai ghi Đ/S ở lề), sửa số câu trong `EXPECTED` nếu thay đổi, tăng số `?v=` trong `index.html` để trình duyệt tải bản mới, rồi chạy:
+Sửa các file `.docx` ở thư mục gốc (đáp án đúng **in đậm**; hình của môn Sinh học được xuất ra `assets/sinh`) hoặc file PDF Kinh tế và Pháp luật (đáp án **tô vàng**, đúng/sai ghi Đ/S ở lề), sửa số câu trong `EXPECTED` nếu thay đổi, tăng số `?v=` trong `index.html` để trình duyệt tải bản mới, rồi chạy:
 
 ```
 python -m pip install python-docx pymupdf

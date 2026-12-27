@@ -1,6 +1,7 @@
 """Chuyển các file đề .docx và .pdf thành assets/data.js.
 
 Quy ước trong file Word: phương án / mệnh đề IN ĐẬM là đáp án đúng.
+File Sinh học còn giữ hình (assets/sinh), chỉ số trên/dưới và gạch chân.
 Trong file PDF: phương án TÔ VÀNG là đúng; câu đúng/sai có chữ Đ hoặc S ở lề trái
 (dấu * đi kèm được giữ lại để nhắc người học kiểm tra lại đáp án).
 Cách dùng:  python -m pip install python-docx pymupdf
@@ -22,8 +23,9 @@ FILES = [
     ("Su12_HKI_TracNghiem.docx", "su", "mc"),
     ("Su12_HKI_DungSai.docx", "su", "tf"),
 ]
+SINH_FILE = "TN_s12_hs_dap_an.docx"
 PDF_FILE, PDF_SUBJ = "Đề cương GDKT và PL 12 đã tô đáp án.pdf", "ktpl"
-EXPECTED = {("ktpl", "mc"): 60, ("ktpl", "tf"): 15, ("anh", "mc"): 61, ("dia", "mc"): 68, ("dia", "tf"): 11, ("su", "mc"): 60, ("su", "tf"): 15}
+EXPECTED = {("sinh", "mc"): 54, ("ktpl", "mc"): 60, ("ktpl", "tf"): 15, ("anh", "mc"): 61, ("dia", "mc"): 68, ("dia", "tf"): 11, ("su", "mc"): 60, ("su", "tf"): 15}
 # Đáp án sửa tay, thay cho đáp án đánh dấu trong file đề.
 FIXES = {"su-tf-6": [False, False, True, False]}
 QSTART = re.compile(r"^\s*(?:Câu|Question)\s*(\d+)\s*[.:;]?\s*(?:\(?\s*(NB|TH|VDC|VD)\s*\)?)?\s*[.:;]?\s*")
@@ -307,11 +309,111 @@ def parse_pdf():
     return qs
 
 
+# Kiểu gen dạng phân số là ảnh trong Word: gõ lại thành chữ cho nét.
+SINH_FRAC = {28: ("AB", "ab"), 29: ("Ab", "aB"), 30: ("Ab", "aB")}
+SINH_ALT = {35: "Cặp nhiễm sắc thể tương đồng mang gene P a B và P a b", 36: "Đoạn d e f tạo vòng rồi tách khỏi nhiễm sắc thể",
+            37: "Nhiễm sắc thể A B C D E F G H thành A D C B E F G H", 39: "Bộ nhiễm sắc thể có 22 cặp thường, hai chiếc X và một chiếc Y",
+            40: "Ghi chú: hình vuông là nam, hình tròn là nữ; màu trắng là tóc xoăn, màu đen là tóc thẳng",
+            47: "Biểu đồ tần số allele B: quần thể 1 là 0,3; quần thể 2 là 0,5; quần thể 3 là 0,6; quần thể 4 là 0,2",
+            48: "Biểu đồ tròn: AA 12%, Aa 36%, aa 52%", 54: "Biểu đồ tỉ lệ AA : Aa : aa. P 7:2:1; F1 16:8:1; F2 3:4:3; F3 4:4:1"}
+SINH_PED = ["bố và mẹ tóc xoăn, con trai tóc thẳng, con gái tóc xoăn", "bố và mẹ tóc xoăn, con trai tóc xoăn, con gái tóc thẳng",
+            "bố tóc xoăn, mẹ tóc thẳng, con trai tóc xoăn, con gái tóc thẳng", "bố tóc thẳng, mẹ tóc xoăn, con trai tóc thẳng, con gái tóc xoăn"]
+SINH_TOPICS = [(16, "Quy luật Mendel và mở rộng"), (26, "Di truyền giới tính"), (30, "Liên kết gene và hoán vị gene"), (34, "Đột biến nhiễm sắc thể"),
+               (35, "Liên kết gene và hoán vị gene"), (37, "Đột biến nhiễm sắc thể"), (40, "Di truyền học người"), (45, "Di truyền ngoài nhân"), (54, "Di truyền quần thể")]
+# Câu 28 trong file có A trùng B và C trùng D: sửa B, D để chỉ còn một đáp án đúng.
+SINH_OPTS = {(28, 1): "<u>AB</u> và <u>ab</u>", (28, 3): "<u>Ab</u> và <u>ab</u>"}
+
+
+def rich(cs):
+    """HTML giữ in đậm, nghiêng, gạch chân, chỉ số trên/dưới; '\ufffc' là ảnh."""
+    out, cur = "", ()
+    for c, b, i, u, v, _ in clean(cs):
+        want = tuple(t for t in cur if t in ("strong", "em")) if c == " " else tuple(t for t, on in (("strong", b), ("em", i), ("u", u), (v, v)) if on)
+        if want != cur:
+            out += "".join(f"</{t}>" for t in reversed(cur)) + "".join(f"<{t}>" for t in want)
+            cur = want
+        out += html.escape(c, quote=False)
+    return out + "".join(f"</{t}>" for t in reversed(cur))
+
+
+def parse_sinh():
+    from docx.text.run import Run
+    doc, W = docx.Document(ROOT / SINH_FILE), "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    qs, cur = [], None
+    for p in doc.paragraphs:
+        cs = []
+        for r in p._p.iter(W + "r"):
+            run = Run(r, p)
+            fmt = (bool(run.bold), bool(run.italic), bool(run.underline), "sup" if run.font.superscript else "sub" if run.font.subscript else "")
+            cs += [(" " if c in "\n\t\xa0" else c.replace("Χ", "X")) and ((" " if c in "\n\t\xa0" else c.replace("Χ", "X")),) + fmt + (None,) for c in run.text]
+            for e in r.iter("{http://schemas.openxmlformats.org/drawingml/2006/main}blip"):
+                rid = e.get("{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed")
+                cs.append(("\ufffc", False, False, False, "", doc.part.related_parts[rid].blob))
+        lead = []
+        while cs and (cs[0][0].isspace() or cs[0][5]):  # ảnh neo ở đầu dòng "Câu ..."
+            lead += [c for c in cs[:1] if c[5]]
+            cs = cs[1:]
+        s = text(cs)
+        m = QSTART.match(s)
+        if m:
+            cur = {"id": f"sinh-mc-{m[1]}", "n": int(m[1]), "s": "sinh", "t": "mc", "tp": next(t for n, t in SINH_TOPICS if int(m[1]) <= n), "_q": [cs[m.end():]], "_o": []}
+            cur["_q"] += [lead] if lead else []
+            qs.append(cur)
+            continue
+        if cur is None or not (s.strip() or lead):
+            continue
+        if cur["n"] == 10:  # đề ghi nhầm phương án C thành D
+            k = s.index(" D. ") + 1
+            cs[k] = ("C",) + cs[k][1:]
+        opts = split_options(cs, len(cur["_o"]))
+        if opts:
+            cur["_o"] += opts
+        elif s.strip() != "Hình 1":
+            assert not cur["_o"], f"{cur['id']}: dòng lạ sau phương án: {s!r}"
+            cur["_q"].append(lead + cs)
+    fig = ROOT / "assets" / "sinh"
+    fig.mkdir(exist_ok=True)
+
+    def img(blob, name, alt, scale):
+        px = pymupdf.Pixmap(blob)
+        if px.alpha:  # mép phải của ảnh PNG trong suốt, bỏ đi để không thành vệt đen
+            px = pymupdf.Pixmap(px, px.width, px.height, pymupdf.IRect(0, 0, px.width - 3, px.height))
+        if px.alpha or px.colorspace.n != 3:
+            px = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.Pixmap(px, 0) if px.alpha else px)
+        (fig / f"{name}.jpg").write_bytes(blob if blob[:2] == b"\xff\xd8" else px.tobytes("jpeg", jpg_quality=90))
+        w = min(round(px.width * scale), 640)
+        return f'<img class="fig" src="assets/sinh/{name}.jpg" width="{w}" height="{round(px.height * w / px.width)}" alt="{alt}">'
+
+    for q in qs:
+        n, parts, opts = q["n"], q.pop("_q"), q.pop("_o")
+        assert len(opts) == 4, f"{q['id']}: {len(opts)} phương án"
+        lines = []
+        for part in parts:
+            h = rich(part)
+            for c in (c for c in part if c[5]):
+                a, b = SINH_FRAC.get(n, ("", ""))
+                h = h.replace("\ufffc", f' <span class="frac"><span>{a}</span><span>{b}</span></span> ' if a else img(c[5], f"cau-{n}", SINH_ALT[n], 1 if n != 40 else 1.2), 1)
+            lines.append(h.strip())
+        q["q"] = re.sub(r"  +", " ", "<br>".join(lines)).replace("<br><img", "<img").replace('"><br>', '">')
+        good = [is_bold(o) for o in opts]
+        q["o"] = []
+        for k, o in enumerate(opts):
+            pic = next((c[5] for c in o if c[5]), None)
+            q["o"].append(img(pic, f"cau-{n}{'abcd'[k]}", "Phả hệ: " + SINH_PED[k], 1.3) if pic else SINH_OPTS.get((n, k)) or rich([(c[0], False) + c[2:] for c in o]))
+        if n == 40:  # đáp án là ảnh nên file đánh dấu bằng chữ cái màu đỏ
+            good = [x.font.color is not None and str(x.font.color.rgb) == "FF0000" for p in doc.paragraphs if p.text.startswith("A. ") and p._p.xpath(".//a:blip") for x in p.runs if x.text.strip(" .\t")]
+        assert sum(good) == 1 and len(good) == 4, f"{q['id']}: đáp án {good}"
+        assert all(q["o"]) and len(set(q["o"])) == 4, f"{q['id']}: phương án rỗng hoặc trùng {q['o']}"
+        q["a"] = good.index(True)
+    return qs
+
+
 def main():
     groups, qs = {}, []
     for f in FILES:
         qs += parse(*f, groups)
     qs += parse_pdf()
+    qs += parse_sinh()
     ids = {q["id"]: q for q in qs}
     for i, a in FIXES.items():
         ids[i]["a"] = a

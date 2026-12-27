@@ -13,6 +13,8 @@ const SUBJECTS = {
     icon: ic('<path d="M3 9l9-5 9 5zM5 9v9M10 9v9M14 9v9M19 9v9M3 20h18"/>') },
   ktpl: { name: 'Kinh tế và Pháp luật', desc: 'Hội nhập, bảo hiểm, an sinh xã hội, kinh doanh, thu chi gia đình', exam: { mc: 24, tf: 4, min: 50 },
     icon: ic('<path d="M12 4v16M7 20h10M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"/>') },
+  sinh: { name: 'Sinh học', desc: 'Quy luật di truyền, đột biến, di truyền người và quần thể', exam: { mc: 40, tf: 0, min: 50 },
+    icon: ic('<path d="M7 3c0 9 10 9 10 18M17 3c0 9-10 9-10 18M8 6h8M8 18h8M10 9.5h4M10 14.5h4"/>') },
 };
 const LV = { NB: 'Nhận biết', TH: 'Thông hiểu', VD: 'Vận dụng', VDC: 'Vận dụng cao' };
 const TOPICS = { 'TRỌNG ÂM': 'Trọng âm', 'PHÁT ÂM': 'Phát âm', 'TỪ VỰNG': 'Từ vựng', 'CỤM ĐỘNG TỪ': 'Cụm động từ',
@@ -116,7 +118,7 @@ function home() {
   app.innerHTML = `
   ${active ? `<section class="card resume"><div><strong>Bạn đang làm dở: ${ses.title}</strong><br><span class="mute">Đã trả lời ${count(ses)}/${ses.ids.length} câu</span></div><a class="btn" href="#/lam-bai">Làm tiếp</a></section>` : ''}
   <section class="hero"><div><h1>Ôn cuối kì lớp 12, <mark>biết ngay đúng sai</mark></h1>
-    <p class="lead">${questions.length} câu trắc nghiệm và đúng/sai môn Anh, Địa, Sử, Kinh tế và Pháp luật. Câu nào sai được lưu lại để bạn ôn đến khi làm đúng.</p>
+    <p class="lead">${questions.length} câu trắc nghiệm và đúng/sai môn Anh, Địa, Sử, Sinh, Kinh tế và Pháp luật. Câu nào sai được lưu lại để bạn ôn đến khi làm đúng.</p>
     <a class="btn" href="#mon" id="toSub">Chọn môn để ôn ${ARROW}</a></div>
     <div class="card warm" id="warm">${warm()}</div></section>
   <section id="mon"><h2 class="sec">Chọn môn</h2><div class="subs">${Object.entries(SUBJECTS).map(([k, s]) => {
